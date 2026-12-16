@@ -1,0 +1,1538 @@
+openapi: 3.2.0
+info:
+  title: Webservice SDK - ZORG-ID
+  description: 'CID SDK REST Wrapper API
+
+
+    This OAS 3.2 document adds example request and response payloads derived from the provided Swagger definition and the
+    companion Java client example project.'
+  version: v1.0.0.11+examples
+paths:
+  /v1/Certificate/session/{sessionId}:
+    get:
+      tags:
+      - Certificate
+      summary: Retrieves a certificate from the secure element store for a given session.
+      parameters:
+      - name: ClientId
+        in: header
+        description: The unique client identifier, provided via request header.
+        schema:
+          type: string
+      - name: sessionId
+        in: path
+        description: The unique session identifier for which the certificate is retrieved.
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: The certificate was successfully retrieved and associated with the session.
+        '400':
+          description: Invalid or missing ClientId header, or invalid SessionId.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                ErrorResponse:
+                  $ref: '#/components/examples/ErrorValidation'
+        '404':
+          description: The specified client or session was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                ErrorResponse:
+                  $ref: '#/components/examples/ErrorClientNotFound'
+        '500':
+          description: An internal error occurred while retrieving the certificate.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                ErrorResponse:
+                  $ref: '#/components/examples/ErrorValidation'
+      description: 'Retrieves a certificate from the secure element store for a given session.
+
+
+        The immediate HTTP 200 response has no documented JSON body in the original Swagger. The Java client example relies
+        on the related SSE event payload shown below.'
+      x-related-sse-success-example:
+        $ref: '#/components/examples/SecureElementRetrievedPayload'
+  /v1/Certificate/user/{userName}:
+    get:
+      tags:
+      - Certificate
+      summary: Retrieves a certificate from the secure element store for a given username.
+      parameters:
+      - name: ClientId
+        in: header
+        description: The unique client identifier, provided via request header.
+        schema:
+          type: string
+      - name: userName
+        in: path
+        description: The unique username for which the certificate is retrieved.
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The certificate was successfully retrieved and associated with the username.
+        '400':
+          description: Invalid or missing ClientId header, or invalid username.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                ErrorResponse:
+                  $ref: '#/components/examples/ErrorValidation'
+        '404':
+          description: The specified client or username was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                ErrorResponse:
+                  $ref: '#/components/examples/ErrorClientNotFound'
+        '500':
+          description: An internal error occurred while retrieving the certificate.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                ErrorResponse:
+                  $ref: '#/components/examples/ErrorValidation'
+      description: 'Retrieves a certificate from the secure element store for a given username.
+
+
+        The immediate HTTP 200 response has no documented JSON body in the original Swagger. The Java client example relies
+        on the related SSE event payload shown below.'
+      x-related-sse-success-example:
+        $ref: '#/components/examples/UserCertificateRetrievedPayload'
+  /v1/Events/stream:
+    get:
+      tags:
+      - Events
+      summary: Establishes a Server-Sent Events (SSE) connection for real-time event streaming.
+      description: "This endpoint creates a persistent, unidirectional HTTP connection that allows the server \r\nto push\
+        \ events to the client in real-time. The connection remains open until the client \r\ndisconnects or the request is\
+        \ cancelled.\r\n\r\n<strong>Connection Lifecycle:</strong>\r\n\r\n\r\n1. Client initiates connection to the SSE endpoint\
+        \ with a `ClientId` header containing a valid GUID.\r\n\r\n2. Server validates the `ClientId` and registers the client.\r\
+        \n\r\n3. Server sends an `init` event confirming the client registration.\r\n\r\n4. Server maintains the connection\
+        \ with heartbeat comments every Nl.Aet.Cid.Sdk.Rest.Controllers.EventsController._heartbeatInterval seconds.\r\n\r\
+        \n5. Server pushes `message` events as they occur throughout the connection lifetime.\r\n\r\n6. Connection closes\
+        \ gracefully on client disconnect or server termination.\r\n\r\n<strong>Event Types and Formats:</strong>\r\n\r\n\r\
+        \n1. `Init Event:`<pre>event: init\\ndata: {\"clientId\":\"guid-value\"}\\n\\n</pre>\r\n\r\n\r\n2. `Message Event:`<pre>event:\
+        \ message\\ndata: <json-payload>\\n\\n</pre>\r\n\r\n\r\n3. `Heartbeat (comment, not parsed as event):`<pre>: heartbeat\\\
+        n\\n</pre>\r\n\r\n<strong>Client Requirements:</strong>\r\n\r\n\r\n1. Must provide a valid GUID in the `ClientId`\
+        \ header (required).\r\n\r\n2. Should persist the `clientId` received in the init event.\r\n\r\n3. Must include the\
+        \ `ClientId` header in all subsequent API requests to correlate operations.\r\n\r\n4. Should implement reconnection\
+        \ logic with exponential backoff if the connection drops.\r\n\r\n5. Should handle `error` events appropriately.\r\n\
+        \r\n6. Can optionally send `Last-Event-ID` header on reconnection to replay missed events.\r\n\r\n<strong>Connection\
+        \ Headers:</strong>\r\n```\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache, no-transform\r\nConnection:\
+        \ keep-alive\r\nX-Accel-Buffering: no\r\n```"
+      parameters:
+      - name: ClientId
+        in: header
+        description: The unique client identifier (GUID) provided in the request header. Must be a valid, non-empty GUID.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: SSE stream successfully established. The connection remains open and events are being streamed.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+              examples:
+                init:
+                  summary: Initial registration event
+                  value: 'event: init
+
+                    data: {"clientId":"7717f6c0-1f95-4cd8-b860-e1c1fe3cfc46"}
+
+
+                    '
+                heartbeat:
+                  summary: Heartbeat comment
+                  value: ': heartbeat
+
+
+                    '
+                SESSION_INITIALIZED:
+                  summary: SESSION_INITIALIZED message event
+                  value: 'event: message
+
+                    data: {"Type":"SESSION_INITIALIZED","Payload":"{\"SessionId\":\"250eec57-4c67-4d06-b6e6-93d5ed39645c\",\"Nonce\":{\"Value\":\"W6iA2Y5i\"}}"}
+
+
+                    '
+                SESSION_OPENED:
+                  summary: SESSION_OPENED message event
+                  value: 'event: message
+
+                    data: {"Type":"SESSION_OPENED","Payload":"{\"SessionId\":\"250eec57-4c67-4d06-b6e6-93d5ed39645c\",\"SecureElement\":{\"MetaData\":{},\"Certificates\":[{\"ParsedFields\":{},\"HasWarnings\":true,\"Warnings\":[2,3],\"RawValue\":\"MIIGojCCBIqgAwIBAgIUVqf+bi3qV8+d4oTqfA+EFIJEyVYwDQYJKoZIhvcNAQENBQAwdzELMAkGA1UEBhMCTkwxEzARBgNVBAgTCkdlbGRlcmxhbmQxDzANBgNVBAcTBkFybmhlbTEMMAoGA1UEChMDQUVUMRQwEgYDVQQLEwtEZXZlbG9wbWVudDEeMBwGA1UEAxMVQUVUIENJRCBUZXN0IEJhIENBIEcyMB4XDTI1MDUwODExMjYzNloXDTI4MDUwODExMjYzNlowczEaMBgGA1UEAwwRU29mdGxvY2tBcHBsaWNhbnQxCzAJBgNVBAYTAk5MMRMwEQYDVQQIDApHZWxkZXJsYW5kMQ8wDQYDVQQHDAZBcm5oZW0xDDAKBgNVBAoMA0FFVDEUMBIGA1UECwwLRGV2ZWxvcG1lbnQwggIiMA0GCSqGSIb3DQEBAQUAA4ICDwAwggIKAoICAQD2...\",\"KeyUsage\":2}],\"Attributes\":[]}}"}
+
+
+                    '
+                SESSION_OPENED_CANCELLED:
+                  summary: SESSION_OPENED_CANCELLED message event
+                  value: 'event: message
+
+                    data: {"Type":"SESSION_OPENED_CANCELLED","Payload":"{\"SessionId\":\"250eec57-4c67-4d06-b6e6-93d5ed39645c\",\"Reason\":11}"}
+
+
+                    '
+                SESSION_CLOSED:
+                  summary: SESSION_CLOSED message event
+                  value: 'event: message
+
+                    data: {"Type":"SESSION_CLOSED","Payload":"{\"SessionId\":\"250eec57-4c67-4d06-b6e6-93d5ed39645c\",\"Reason\":3}"}
+
+
+                    '
+                TRANSACTION_FINISHED:
+                  summary: TRANSACTION_FINISHED message event
+                  value: 'event: message
+
+                    data: {"Type":"TRANSACTION_FINISHED","Payload":"{\"SessionId\":\"250eec57-4c67-4d06-b6e6-93d5ed39645c\",\"TransactionId\":\"9d664cd2-f7a7-474d-af43-4c888af2803f\",\"SignedDataBag\":{\"2dfd3b0a-b4f3-45d3-8a93-2b6c5d1869c1\":{\"Id\":\"2dfd3b0a-b4f3-45d3-8a93-2b6c5d1869c1\",\"SignDataRequestId\":\"e17fdd3b-cd65-48b3-bd50-7d8db0a85f2d\",\"Data\":\"PHNhbWw6QXNzZXJ0aW9uIHhtbG5zOnNhbWw9Ii4uLiI+PC9zYW1sOkFzc2VydGlvbj4=\",\"ReferenceId\":\"assertion-1\"}},\"CertificateWarnings\":[],\"HasWarnings\":false}"}
+
+
+                    '
+                TRANSACTION_CANCELLED:
+                  summary: TRANSACTION_CANCELLED message event
+                  value: 'event: message
+
+                    data: {"Type":"TRANSACTION_CANCELLED","Payload":"{\"SessionId\":\"250eec57-4c67-4d06-b6e6-93d5ed39645c\",\"TransactionId\":\"9d664cd2-f7a7-474d-af43-4c888af2803f\",\"Reason\":10}"}
+
+
+                    '
+                SECURE_ELEMENT_RETRIEVED:
+                  summary: SECURE_ELEMENT_RETRIEVED message event
+                  value: 'event: message
+
+                    data: {"Type":"SECURE_ELEMENT_RETRIEVED","Payload":"{\"SessionId\":\"250eec57-4c67-4d06-b6e6-93d5ed39645c\",\"SecureElement\":{\"MetaData\":{},\"Certificates\":[{\"ParsedFields\":{},\"HasWarnings\":true,\"Warnings\":[2,3],\"RawValue\":\"MIIGojCCBIqgAwIBAgIUVqf+bi3qV8+d4oTqfA+EFIJEyVYwDQYJKoZIhvcNAQENBQAwdzELMAkGA1UEBhMCTkwxEzARBgNVBAgTCkdlbGRlcmxhbmQxDzANBgNVBAcTBkFybmhlbTEMMAoGA1UEChMDQUVUMRQwEgYDVQQLEwtEZXZlbG9wbWVudDEeMBwGA1UEAxMVQUVUIENJRCBUZXN0IEJhIENBIEcyMB4XDTI1MDUwODExMjYzNloXDTI4MDUwODExMjYzNlowczEaMBgGA1UEAwwRU29mdGxvY2tBcHBsaWNhbnQxCzAJBgNVBAYTAk5MMRMwEQYDVQQIDApHZWxkZXJsYW5kMQ8wDQYDVQQHDAZBcm5oZW0xDDAKBgNVBAoMA0FFVDEUMBIGA1UECwwLRGV2ZWxvcG1lbnQwggIiMA0GCSqGSIb3DQEBAQUAA4ICDwAwggIKAoICAQD2...\",\"KeyUsage\":2}],\"Attributes\":[]}}"}
+
+
+                    '
+                SECURE_ELEMENT_CANCELLED:
+                  summary: SECURE_ELEMENT_CANCELLED message event
+                  value: 'event: message
+
+                    data: {"Type":"SECURE_ELEMENT_CANCELLED","Payload":"{\"SessionId\":\"250eec57-4c67-4d06-b6e6-93d5ed39645c\",\"Reason\":9}"}
+
+
+                    '
+                USER_CERT_RETRIEVED:
+                  summary: USER_CERT_RETRIEVED message event
+                  value: 'event: message
+
+                    data: {"Type":"USER_CERT_RETRIEVED","Payload":"{\"UserName\":\"jane.doe\",\"Certificate\":{\"ParsedFields\":{\"CommonName\":\"Jane
+                    Example\",\"GivenName\":\"Jane\",\"Surname\":\"Example\",\"UziNumber\":\"12345678901\"},\"HasWarnings\":false,\"Warnings\":[],\"RawValue\":\"MIIGojCCBIqgAwIBAgIUVqf+bi3qV8+d4oTqfA+EFIJEyVYwDQYJKoZIhvcNAQENBQAwdzELMAkGA1UEBhMCTkwxEzARBgNVBAgTCkdlbGRlcmxhbmQxDzANBgNVBAcTBkFybmhlbTEMMAoGA1UEChMDQUVUMRQwEgYDVQQLEwtEZXZlbG9wbWVudDEeMBwGA1UEAxMVQUVUIENJRCBUZXN0IEJhIENBIEcyMB4XDTI1MDUwODExMjYzNloXDTI4MDUwODExMjYzNlowczEaMBgGA1UEAwwRU29mdGxvY2tBcHBsaWNhbnQxCzAJBgNVBAYTAk5MMRMwEQYDVQQIDApHZWxkZXJsYW5kMQ8wDQYDVQQHDAZBcm5oZW0xDDAKBgNVBAoMA0FFVDEUMBIGA1UECwwLRGV2ZWxvcG1lbnQwggIiMA0GCSqGSIb3DQEBAQUAA4ICDwAwggIKAoICAQD2...\",\"KeyUsage\":4}}"}
+
+
+                    '
+                USER_CERT_CANCELLED:
+                  summary: USER_CERT_CANCELLED message event
+                  value: 'event: message
+
+                    data: {"Type":"USER_CERT_CANCELLED","Payload":"{\"UserName\":\"jane.doe\",\"Reason\":8}"}
+
+
+                    '
+        '400':
+          description: Invalid or missing `ClientId` header, or the `ClientId` is already connected. The client must provide
+            a valid GUID.
+          content:
+            text/event-stream:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              examples:
+                ProblemDetails:
+                  $ref: '#/components/examples/ProblemMissingClientId'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              examples:
+                ProblemDetails:
+                  $ref: '#/components/examples/ProblemMissingClientId'
+        '500':
+          description: An internal server error occurred while establishing or maintaining the SSE connection.
+      x-sse-event-examples:
+        init:
+          summary: Initial registration event
+          value: 'event: init
+
+            data: {"clientId":"7717f6c0-1f95-4cd8-b860-e1c1fe3cfc46"}
+
+
+            '
+        heartbeat:
+          summary: Heartbeat comment
+          value: ': heartbeat
+
+
+            '
+        SESSION_INITIALIZED:
+          summary: Full SSE message
+          value: 'event: message
+
+            data: {"Type":"SESSION_INITIALIZED","Payload":"{\"SessionId\":\"250eec57-4c67-4d06-b6e6-93d5ed39645c\",\"Nonce\":{\"Value\":\"W6iA2Y5i\"}}"}
+
+
+            '
+        SESSION_OPENED:
+          summary: Full SSE message
+          value: 'event: message
+
+            data: {"Type":"SESSION_OPENED","Payload":"{\"SessionId\":\"925e3e29-5d14-47a1-9ee2-aa1f7e30141e\",\"SecureElement\":{\"MetaData\":{},\"Certificates\":[{\"ParsedFields\":{},\"HasWarnings\":true,\"Warnings\":[2,3],\"RawValue\":\"MIIGojCCBIqgAwIBAgIUVqf+bi3qV8+d4oTqfA+EFIJEyVYwDQYJKoZIhvcNAQENBQAwdzELMAkGA1UEBhMCTkwxEzARBgNVBAgTCkdlbGRlcmxhbmQxDzANBgNVBAcTBkFybmhlbTEMMAoGA1UEChMDQUVUMRQwEgYDVQQLEwtEZXZlbG9wbWVudDEeMBwGA1UEAxMVQUVUIENJRCBUZXN0IEJhIENBIEcyMB4XDTI1MDUwODExMjYzNloXDTI4MDUwODExMjYzNlowczEaMBgGA1UEAwwRU29mdGxvY2tBcHBsaWNhbnQxCzAJBgNVBAYTAk5MMRMwEQYDVQQIDApHZWxkZXJsYW5kMQ8wDQYDVQQHDAZBcm5oZW0xDDAKBgNVBAoMA0FFVDEUMBIGA1UECwwLRGV2ZWxvcG1lbnQwggIiMA0GCSqGSIb3DQEBAQUAA4ICDwAwggIKAoICAQD2vMrK5V1nxtNYCMrztdeeXSKkMpIzOiHFfM79S36vVZinly2xZvSfYEy3bANtCYJpYE8HQinlK2KDMKiYxlOx+xowDIY28VUTQc2xlRH+N1jc0sQN5WitSF/9mbbXtQnzHxdIWqhopUUHnOWXNr0bSMfLoMG7tt/FiY9BBRSnbHWxTXJgIbwHMc8DuNOgSKup+6TfRwca0UT9czOD00n4T9jbZBfjlJ2nCXAp2C1RZjQNUTJ7nCCl972EoOqpJa94gtPwKNL4FHcpuBSJToj+Yj6oM+26aYk6qB5Pcmx5WgqSNeaHZF8wPzcIHpezrgAthX1UKxfaNpAtWCwF70rtDmWs3fIh7mKic0ZRiqqxhB9eELnZHtp9/qJ1lr3oUqc2lhNY1XAzONr1FbdB/VuRZJfvueOUwp7HJoCkRFwHKFOWyFNPCBtqVxq+kvfURmJ0VxbJBd+/E/Dhz7vmxTj4U4gMIEt/QbXKgrvq1rnYipU1ACTZJU3xS64ikdXa9IzqQjDb3eioh7e8z9vtXYePnfyopDK6QKH9f8C6F+HSPgXBXW1tiRJlmCkKhnFp5r00/ZZE4XAn9fZFtNqJcIOs9N8tN6sdpvvdbRjcppWoiIh6sFkSmOB4omqRRwSX52cXaJNYU6U+8kH/nZ85U7SmgGcEfIoQEiOQ48Mj8O0nKQIDAQABo4IBKDCCASQwDgYDVR0PAQH/BAQDAgXgMAwGA1UdEwEB/wQCMAAwdwYIKwYBBQUHAQEEazBpMCsGCCsGAQUFBzABhh9odHRwczovL3NlcnZpY2UuY2lkLWRldi5ldS9vY3NwMDoGCCsGAQUFBzAChi5odHRwczovL3NlcnZpY2UuY2lkLWRldi5ldS9vY3NwL2NpZGFjL2JhY2EucDdiMB8GA1UdIwQYMBaAFG+QaRPp1dpInTLYyZOSPLa9cleDMDYGA1UdHwQvMC0wK6ApoCeGJWh0dHBzOi8vc2VydmljZS5jaWQtZGV2LmV1L2NybC9iYS5jcmwwHQYDVR0OBBYEFKZQ3Ae7t+XRsL2aNjqPRZ2B4Gi5MBMGA1UdJQQMMAoGCCsGAQUFBwMCMA0GCSqGSIb3DQEBDQUAA4ICAQCBZ4UnP/Gu8+5/Yus4oTkXs/GP7Slf4gUtmIYxhYW6hmLby349RsmSQdTzbjd7qI4YlRPTFSlQTw/pZibxO+CvNCpidTRgGDs/68OP3rMFxJMU0DUQJ7Zxj20QV70WBkdM1sMJPuwdM2PqMdfa6bLQWflYIXBOikPf7mUCLQpmIiEARB2EPbFU9UCxDZzWhfLm3ENTu5jgIkjewOYheMOcnNh+mJg5JwgLFP/aT1U+nX5BRRk6kXRm0Wf733T/YAyhL2woNFD+fNLMnAHGDoO+ABLORYaJH447xjVAY7Ktqnbv9PQLOYwwOi/jXv+/lf7NxARN/1g+idpFt6VqbTnF3KKJWRyMviaUIBNVRCsFhP/jjkabMe+VGRGd8OCkB8WzJQa21EO1K/TorPLjrBDkPo/nxly+SWyLjC/zgFFknpm/pX4Ubd3rxN/Jwkl39zGFXxd6dL8wyeml6lvfbZadKnL2ctVduXCM7yUO6a9igBb0X3+2atSTRz42z3jGLNnflKtE7bGct+BVZ31jJSXZLbH+iij48DlFS6np1YztpWXF+Se3AEEavWxIxThulF8nt321WnHzukbtOtAUJxCaRWLQjks7krV9YSwiMbL9cA72DqqIu1U1wO490JyF58g7AXfaruwkCwe9xMWQyAfGzUXkNpEmfIbAzwdw+kAsSA==\",\"KeyUsage\":2}],\"Attributes\":[]}}"}
+
+
+            '
+        SESSION_OPENED_CANCELLED:
+          summary: Full SSE message
+          value: 'event: message
+
+            data: {"Type":"SESSION_OPENED_CANCELLED","Payload":"{\"SessionId\":\"a1d02c4d-e786-4eee-9a83-ec5bd98128bc\",\"Reason\":11}"}
+
+
+            '
+        SESSION_CLOSED:
+          summary: Full SSE message
+          value: 'event: message
+
+            data: {"Type":"SESSION_CLOSED","Payload":"{\"SessionId\":\"925e3e29-5d14-47a1-9ee2-aa1f7e30141e\",\"Reason\":3}"}
+
+
+            '
+        TRANSACTION_FINISHED:
+          summary: Full SSE message
+          value: 'event: message
+
+            data: {"Type":"TRANSACTION_FINISHED","Payload":"{\"SessionId\":\"925e3e29-5d14-47a1-9ee2-aa1f7e30141e\",\"TransactionId\":\"6f34e5c2-b8f6-46cb-aef6-fd22939bcdf1\",\"SignedDataBag\":{\"2dc62d54-5cb8-4d83-9e5a-2e7d4d045f7d\":{\"Id\":\"2dc62d54-5cb8-4d83-9e5a-2e7d4d045f7d\",\"SignDataRequestId\":\"9b7d380a-43a4-4a23-b281-e6d56ba33073\",\"Data\":\"PHNhbWxwOlJlc3BvbnNlIHhtbG5zOnNhbWxwPSJ1cm46b2FzaXM6bmFtZXM6dGM6U0FNTDoyLjA6cHJvdG9jb2wiPkZBS0VfU0lHTkVEX1NBTUw8L3NhbWxwOlJlc3BvbnNlPg==\",\"ReferenceId\":\"saml-assertion-1\"}},\"CertificateWarnings\":[],\"HasWarnings\":false}"}
+
+
+            '
+        TRANSACTION_CANCELLED:
+          summary: Full SSE message
+          value: 'event: message
+
+            data: {"Type":"TRANSACTION_CANCELLED","Payload":"{\"SessionId\":\"925e3e29-5d14-47a1-9ee2-aa1f7e30141e\",\"TransactionId\":\"edf3fda9-af50-453f-99d4-11313358458d\",\"Reason\":10}"}
+
+
+            '
+        SECURE_ELEMENT_RETRIEVED:
+          summary: Full SSE message
+          value: 'event: message
+
+            data: {"Type":"SECURE_ELEMENT_RETRIEVED","Payload":"{\"SessionId\":\"925e3e29-5d14-47a1-9ee2-aa1f7e30141e\",\"SecureElement\":{\"MetaData\":{},\"Certificates\":[{\"ParsedFields\":{},\"HasWarnings\":true,\"Warnings\":[2,3],\"RawValue\":\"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\",\"KeyUsage\":2}],\"Attributes\":[]}}"}
+
+
+            '
+        SECURE_ELEMENT_CANCELLED:
+          summary: Full SSE message
+          value: 'event: message
+
+            data: {"Type":"SECURE_ELEMENT_CANCELLED","Payload":"{\"SessionId\":\"925e3e29-5d14-47a1-9ee2-aa1f7e30141e\",\"Reason\":9}"}
+
+
+            '
+        USER_CERT_RETRIEVED:
+          summary: Full SSE message
+          value: 'event: message
+
+            data: {"Type":"USER_CERT_RETRIEVED","Payload":"{\"UserName\":\"noble01\",\"SecureElement\":{\"MetaData\":{\"Label\":\"UZI-pas\",\"SerialNumber\":\"1234567890\"},\"Certificates\":[{\"ParsedFields\":{\"CommonName\":\"Dr.
+            Noble\",\"UziNumber\":\"999900018\"},\"HasWarnings\":false,\"Warnings\":[],\"RawValue\":\"MIIFakeBase64Certificate==\",\"KeyUsage\":4}],\"Attributes\":[]}}"}
+
+
+            '
+        USER_CERT_CANCELLED:
+          summary: Full SSE message
+          value: 'event: message
+
+            data: {"Type":"USER_CERT_CANCELLED","Payload":"{\"UserName\":\"noble01\",\"Reason\":9}"}
+
+
+            '
+      x-event-payload-examples:
+        SESSION_INITIALIZED:
+          summary: SESSION_INITIALIZED payload
+          value: &id021
+            SessionId: 250eec57-4c67-4d06-b6e6-93d5ed39645c
+            Nonce:
+              Value: W6iA2Y5i
+        SESSION_OPENED:
+          summary: SESSION_OPENED payload
+          value: &id022
+            SessionId: 250eec57-4c67-4d06-b6e6-93d5ed39645c
+            SecureElement: &id001
+              MetaData: {}
+              Certificates:
+              - ParsedFields: {}
+                HasWarnings: true
+                Warnings:
+                - 2
+                - 3
+                RawValue: MIIGojCCBIqgAwIBAgIUVqf+bi3qV8+d4oTqfA+EFIJEyVYwDQYJKoZIhvcNAQENBQAwdzELMAkGA1UEBhMCTkwxEzARBgNVBAgTCkdlbGRlcmxhbmQxDzANBgNVBAcTBkFybmhlbTEMMAoGA1UEChMDQUVUMRQwEgYDVQQLEwtEZXZlbG9wbWVudDEeMBwGA1UEAxMVQUVUIENJRCBUZXN0IEJhIENBIEcyMB4XDTI1MDUwODExMjYzNloXDTI4MDUwODExMjYzNlowczEaMBgGA1UEAwwRU29mdGxvY2tBcHBsaWNhbnQxCzAJBgNVBAYTAk5MMRMwEQYDVQQIDApHZWxkZXJsYW5kMQ8wDQYDVQQHDAZBcm5oZW0xDDAKBgNVBAoMA0FFVDEUMBIGA1UECwwLRGV2ZWxvcG1lbnQwggIiMA0GCSqGSIb3DQEBAQUAA4ICDwAwggIKAoICAQD2...
+                KeyUsage: 2
+              Attributes: []
+        SESSION_OPENED_CANCELLED:
+          summary: SESSION_OPENED_CANCELLED payload
+          value: &id023
+            SessionId: 250eec57-4c67-4d06-b6e6-93d5ed39645c
+            Reason: 11
+        SESSION_CLOSED:
+          summary: SESSION_CLOSED payload
+          value: &id024
+            SessionId: 250eec57-4c67-4d06-b6e6-93d5ed39645c
+            Reason: 3
+        TRANSACTION_FINISHED:
+          summary: TRANSACTION_FINISHED payload
+          value: &id025
+            SessionId: 250eec57-4c67-4d06-b6e6-93d5ed39645c
+            TransactionId: 9d664cd2-f7a7-474d-af43-4c888af2803f
+            SignedDataBag:
+              2dfd3b0a-b4f3-45d3-8a93-2b6c5d1869c1:
+                Id: 2dfd3b0a-b4f3-45d3-8a93-2b6c5d1869c1
+                SignDataRequestId: e17fdd3b-cd65-48b3-bd50-7d8db0a85f2d
+                Data: PHNhbWw6QXNzZXJ0aW9uIHhtbG5zOnNhbWw9Ii4uLiI+PC9zYW1sOkFzc2VydGlvbj4=
+                ReferenceId: assertion-1
+            CertificateWarnings: []
+            HasWarnings: false
+        TRANSACTION_CANCELLED:
+          summary: TRANSACTION_CANCELLED payload
+          value: &id026
+            SessionId: 250eec57-4c67-4d06-b6e6-93d5ed39645c
+            TransactionId: 9d664cd2-f7a7-474d-af43-4c888af2803f
+            Reason: 10
+        SECURE_ELEMENT_RETRIEVED:
+          summary: SECURE_ELEMENT_RETRIEVED payload
+          value: &id027
+            SessionId: 250eec57-4c67-4d06-b6e6-93d5ed39645c
+            SecureElement: *id001
+        SECURE_ELEMENT_CANCELLED:
+          summary: SECURE_ELEMENT_CANCELLED payload
+          value: &id028
+            SessionId: 250eec57-4c67-4d06-b6e6-93d5ed39645c
+            Reason: 9
+        USER_CERT_RETRIEVED:
+          summary: USER_CERT_RETRIEVED payload
+          value: &id029
+            UserName: jane.doe
+            Certificate:
+              ParsedFields:
+                CommonName: Jane Example
+                GivenName: Jane
+                Surname: Example
+                UziNumber: '12345678901'
+              HasWarnings: false
+              Warnings: []
+              RawValue: MIIGojCCBIqgAwIBAgIUVqf+bi3qV8+d4oTqfA+EFIJEyVYwDQYJKoZIhvcNAQENBQAwdzELMAkGA1UEBhMCTkwxEzARBgNVBAgTCkdlbGRlcmxhbmQxDzANBgNVBAcTBkFybmhlbTEMMAoGA1UEChMDQUVUMRQwEgYDVQQLEwtEZXZlbG9wbWVudDEeMBwGA1UEAxMVQUVUIENJRCBUZXN0IEJhIENBIEcyMB4XDTI1MDUwODExMjYzNloXDTI4MDUwODExMjYzNlowczEaMBgGA1UEAwwRU29mdGxvY2tBcHBsaWNhbnQxCzAJBgNVBAYTAk5MMRMwEQYDVQQIDApHZWxkZXJsYW5kMQ8wDQYDVQQHDAZBcm5oZW0xDDAKBgNVBAoMA0FFVDEUMBIGA1UECwwLRGV2ZWxvcG1lbnQwggIiMA0GCSqGSIb3DQEBAQUAA4ICDwAwggIKAoICAQD2...
+              KeyUsage: 4
+        USER_CERT_CANCELLED:
+          summary: USER_CERT_CANCELLED payload
+          value: &id030
+            UserName: jane.doe
+            Reason: 8
+  /v1/Sessions/web:
+    post:
+      tags:
+      - Sessions
+      summary: Opens a new detached web session for a connected client.
+      description: "The session is initialized and bound to a web connection to the CID application.\r\nThe client must be\
+        \ registered via the SSE stream endpoint before calling this endpoint."
+      parameters:
+      - name: ClientId
+        in: header
+        description: The unique client identifier, provided via request header.
+        schema:
+          type: string
+      responses:
+        '201':
+          description: Session successfully initialized.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionResponse'
+              examples:
+                SessionResponse:
+                  $ref: '#/components/examples/SessionResponse'
+        '400':
+          description: Invalid or missing ClientId header.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                ErrorResponse:
+                  $ref: '#/components/examples/ErrorValidation'
+        '404':
+          description: Client not registered or not connected.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                ErrorResponse:
+                  $ref: '#/components/examples/ErrorClientNotFound'
+        '500':
+          description: An internal server error occurred while initlaizing the session.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                ErrorResponse:
+                  $ref: '#/components/examples/ErrorValidation'
+  /v1/Sessions/softcertificate:
+    post:
+      tags:
+      - Sessions
+      summary: Opens a new session using a soft certificate for the specified client.
+      description: "An attached session is bound to a soft certificate stored on the server.\r\nThe certificate must be pre-configured\
+        \ in the application settings.\r\nThe client must be registered via the SSE stream endpoint before calling this endpoint."
+      parameters:
+      - name: ClientId
+        in: header
+        description: The unique client identifier, provided via request header.
+        schema:
+          type: string
+      requestBody:
+        description: The soft certificate request containing the Common Name (CN).
+        content:
+          application/json-patch+json:
+            schema:
+              $ref: '#/components/schemas/SoftCertificateSessionRequest'
+            examples:
+              SoftCertificateSessionRequest:
+                $ref: '#/components/examples/SoftCertificateSessionRequest'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SoftCertificateSessionRequest'
+            examples:
+              SoftCertificateSessionRequest:
+                $ref: '#/components/examples/SoftCertificateSessionRequest'
+          text/json:
+            schema:
+              $ref: '#/components/schemas/SoftCertificateSessionRequest'
+            examples:
+              SoftCertificateSessionRequest:
+                $ref: '#/components/examples/SoftCertificateSessionRequest'
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/SoftCertificateSessionRequest'
+            examples:
+              SoftCertificateSessionRequest:
+                $ref: '#/components/examples/SoftCertificateSessionRequest'
+      responses:
+        '201':
+          description: Session successfully created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionResponse'
+              examples:
+                SessionResponse:
+                  $ref: '#/components/examples/SessionResponse'
+        '400':
+          description: Invalid or missing ClientId header, or invalid request body.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                ErrorResponse:
+                  $ref: '#/components/examples/ErrorValidation'
+        '404':
+          description: Client not registered, or soft certificate not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                ErrorResponse:
+                  $ref: '#/components/examples/ErrorClientNotFound'
+        '500':
+          description: An internal server error occurred while creating the session.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                ErrorResponse:
+                  $ref: '#/components/examples/ErrorValidation'
+  /v1/Sessions/{sessionId}:
+    delete:
+      tags:
+      - Sessions
+      summary: Closes an active session.
+      parameters:
+      - name: ClientId
+        in: header
+        description: The unique client identifier, provided via request header.
+        schema:
+          type: string
+      - name: sessionId
+        in: path
+        description: The session identifier to close.
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Session successfully closed.
+        '400':
+          description: Invalid or missing ClientId header, or invalid SessionId.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                ErrorResponse:
+                  $ref: '#/components/examples/ErrorValidation'
+        '404':
+          description: Client not registered or session not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                ErrorResponse:
+                  $ref: '#/components/examples/ErrorClientNotFound'
+        '500':
+          description: An internal server error occurred while closing the session.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                ErrorResponse:
+                  $ref: '#/components/examples/ErrorValidation'
+  /v1/Transactions/session:
+    post:
+      tags:
+      - Transactions
+      summary: Submits a new signing request associated with a session ID.
+      parameters:
+      - name: ClientId
+        in: header
+        description: The unique client identifier, provided via request header.
+        schema:
+          type: string
+      requestBody:
+        description: The signing request payload.
+        content:
+          application/json-patch+json:
+            schema:
+              $ref: '#/components/schemas/SessionRequestBag'
+            examples:
+              SessionRequestBag:
+                $ref: '#/components/examples/SessionRequestBag'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionRequestBag'
+            examples:
+              SessionRequestBag:
+                $ref: '#/components/examples/SessionRequestBag'
+          text/json:
+            schema:
+              $ref: '#/components/schemas/SessionRequestBag'
+            examples:
+              SessionRequestBag:
+                $ref: '#/components/examples/SessionRequestBag'
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/SessionRequestBag'
+            examples:
+              SessionRequestBag:
+                $ref: '#/components/examples/SessionRequestBag'
+      responses:
+        '200':
+          description: The signing request was successfully accepted, and the transaction ID is returned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionResponse'
+              examples:
+                TransactionResponse:
+                  $ref: '#/components/examples/TransactionResponse'
+        '400':
+          description: Invalid or missing ClientId header, or invalid request body.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                ErrorResponse:
+                  $ref: '#/components/examples/ErrorValidation'
+        '404':
+          description: The specified client or session could not be found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                ErrorResponse:
+                  $ref: '#/components/examples/ErrorClientNotFound'
+        '500':
+          description: An internal error occurred while processing the signing request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                ErrorResponse:
+                  $ref: '#/components/examples/ErrorValidation'
+  /v1/Transactions/username:
+    post:
+      tags:
+      - Transactions
+      summary: Submits a new signing request associated with a username.
+      parameters:
+      - name: ClientId
+        in: header
+        description: The unique client identifier, provided via request header.
+        schema:
+          type: string
+      requestBody:
+        description: The signing request payload.
+        content:
+          application/json-patch+json:
+            schema:
+              $ref: '#/components/schemas/UserRequestBag'
+            examples:
+              UserRequestBag:
+                $ref: '#/components/examples/UserRequestBag'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRequestBag'
+            examples:
+              UserRequestBag:
+                $ref: '#/components/examples/UserRequestBag'
+          text/json:
+            schema:
+              $ref: '#/components/schemas/UserRequestBag'
+            examples:
+              UserRequestBag:
+                $ref: '#/components/examples/UserRequestBag'
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/UserRequestBag'
+            examples:
+              UserRequestBag:
+                $ref: '#/components/examples/UserRequestBag'
+      responses:
+        '200':
+          description: The signing request was successfully accepted, and the transaction ID is returned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionResponse'
+              examples:
+                TransactionResponse:
+                  $ref: '#/components/examples/TransactionResponse'
+        '400':
+          description: Invalid or missing ClientId header, or invalid request body.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                ErrorResponse:
+                  $ref: '#/components/examples/ErrorValidation'
+        '404':
+          description: The specified client could not be found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                ErrorResponse:
+                  $ref: '#/components/examples/ErrorClientNotFound'
+        '500':
+          description: An internal error occurred while processing the signing request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                ErrorResponse:
+                  $ref: '#/components/examples/ErrorValidation'
+components:
+  schemas:
+    CertificateKeyUsageFilter:
+      enum:
+      - 2
+      - 4
+      type: integer
+      format: int32
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          description: The error message.
+          nullable: true
+      additionalProperties: false
+      description: Represents an error response.
+      example: &id011
+        error: Client not found
+    ProblemDetails:
+      type: object
+      properties:
+        type:
+          type: string
+          nullable: true
+        title:
+          type: string
+          nullable: true
+        status:
+          type: integer
+          format: int32
+          nullable: true
+        detail:
+          type: string
+          nullable: true
+        instance:
+          type: string
+          nullable: true
+      additionalProperties: {}
+      example: &id012
+        type: https://tools.ietf.org/html/rfc9110#section-15.5.1
+        title: One or more validation errors occurred.
+        status: 400
+        detail: The ClientId header is required.
+    SessionRequestBag:
+      type: object
+      properties:
+        profile:
+          type: string
+          description: "Gets or sets the signature profile name.\r\nThis property is required and determines the type of signature\
+            \ to create."
+          nullable: true
+        hashAlgorithm:
+          type: string
+          description: "Gets or sets the hash algorithm to use for signing.\r\nThis property is required and must be a supported\
+            \ algorithm (e.g., SHA1, SHA256)."
+          nullable: true
+        data:
+          type: string
+          description: "Sets the data to be signed. Write-only property that creates a new Nl.Aet.Cid.Client.Sdk.SignDataRequest.\r\
+            \nThis property is required in the JSON payload."
+          nullable: true
+          writeOnly: true
+        expirationDate:
+          type: string
+          description: "Gets or sets the expiration date/time for the signature request.\r\nIf set to System.DateTime.MinValue,\
+            \ defaults to 5 minutes from now."
+          format: date-time
+        certificateFilter:
+          $ref: '#/components/schemas/CertificateKeyUsageFilter'
+        signatureOptions:
+          type: object
+          additionalProperties:
+            type: string
+          description: "Gets or sets additional signature options as a property bag (key-value pairs).\r\nUsed to pass custom\
+            \ signature configuration parameters."
+          nullable: true
+        signatureDisplayOptions:
+          type: object
+          additionalProperties:
+            type: string
+          description: "Gets or sets signature display options as a property bag (key-value pairs).\r\nUsed to configure how\
+            \ the signature appears in the signed document."
+          nullable: true
+        requestDisplayOptions:
+          type: object
+          additionalProperties:
+            type: string
+          description: "Gets or sets request display options as a property bag (key-value pairs).\r\nUsed to configure how\
+            \ the signing request is presented to the user."
+          nullable: true
+        sessionId:
+          type: string
+          description: "Gets or sets the unique session identifier for this signing request.\r\nThis property is required\
+            \ and must be provided in the JSON payload."
+          format: uuid
+      additionalProperties: false
+      description: "Request bag for session-based sign operations.\r\nExtends Nl.Aet.Cid.Sdk.Rest.Sdk.Type.SignRequestBag\
+        \ to include session identifier information."
+      example: &id008
+        sessionId: 925e3e29-5d14-47a1-9ee2-aa1f7e30141e
+        profile: token-2
+        hashAlgorithm: sha-256
+        data: PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4NCjxzYW1sOkFzc2VydGlvbiBJRD0iJHtJRH0iIElzc3VlSW5zdGFudD0iJHtDcmVhdGlvblRpbWV9IiBWZXJzaW9uPSIyLjAiIHhtbG5zOnNhbWw9InVybjpvYXNpczpuYW1lczp0YzpTQU1MOjIuMDphc3NlcnRpb24iPg0KCTxzYW1sOklzc3VlciBGb3JtYXQ9InVybjpvYXNpczpuYW1lczp0YzpTQU1MOjIuMDpuYW1laWQtZm9ybWF0OmVudGl0eSI+dXJuOklJcm9vdDoyLjE2LjUyOC4xLjEwMDcuMy4zOklJZXh0OiR7Q2FyZF9VemlSZWdpc3RlclN1YnNjcmliZXJOdW1iZXJ9PC9zYW1sOklzc3Vlcj4NCgk8c2FtbDpTdWJqZWN0Pg0KCQk8c2FtbDpOYW1lSUQvPg0KCQk8c2FtbDpTdWJqZWN0Q29uZmlybWF0aW9uIE1ldGhvZD0idXJuOm9hc2lzOm5hbWVzOnRjOlNBTUw6Mi4wOmNtOmhvbGRlci1vZi1rZXkiPg0KCQkJPHNhbWw6U3ViamVjdENvbmZpcm1hdGlvbkRhdGE+DQoJCQkJPGRzOktleUluZm8geG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiPg0KCQkJCQk8ZHM6WDUwOURhdGE+DQoJCQkJCQk8ZHM6WDUwOUlzc3VlclNlcmlhbD4NCgkJCQkJCQk8ZHM6WDUwOUlzc3Vlck5hbWU+JHtDYXJkX0lzc3Vlck5hbWV9PC9kczpYNTA5SXNzdWVyTmFtZT4NCgkJCQkJCQk8ZHM6WDUwOVNlcmlhbE51bWJlcj4ke0NhcmRfU2VyaWFsTnVtYmVyfTwvZHM6WDUwOVNlcmlhbE51bWJlcj4NCgkJCQkJCTwvZHM6WDUwOUlzc3VlclNlcmlhbD4NCgkJCQkJPC9kczpYNTA5RGF0YT4NCgkJCQk8L2RzOktleUluZm8+DQoJCQk8L3NhbWw6U3ViamVjdENvbmZpcm1hdGlvbkRhdGE+DQoJCTwvc2FtbDpTdWJqZWN0Q29uZmlybWF0aW9uPg0KCTwvc2FtbDpTdWJqZWN0Pg0KCTxzYW1sOkNvbmRpdGlvbnMgTm90QmVmb3JlPSIke05vdEJlZm9yZX0iIE5vdE9uT3JBZnRlcj0iJHtOb3RPbk9yQWZ0ZXJ9Ij4NCgkJPHNhbWw6QXVkaWVuY2VSZXN0cmljdGlvbj4NCgkJCTxzYW1sOkF1ZGllbmNlPnVybjpJSXJvb3Q6Mi4xNi44NDAuMS4xMTM4ODMuMi40LjYuNjpJSWV4dDoxPC9zYW1sOkF1ZGllbmNlPg0KCQk8L3NhbWw6QXVkaWVuY2VSZXN0cmljdGlvbj4NCgk8L3NhbWw6Q29uZGl0aW9ucz4NCgk8c2FtbDpBdXRoblN0YXRlbWVudCBBdXRobkluc3RhbnQ9IiR7QXV0aG5JbnN0YW50fSI+DQoJCTxzYW1sOkF1dGhuQ29udGV4dD4NCgkJCTxzYW1sOkF1dGhuQ29udGV4dENsYXNzUmVmPnVybjpvYXNpczpuYW1lczp0YzpTQU1MOjIuMDphYzpjbGFzc2VzOlg1MDk8L3NhbWw6QXV0aG5Db250ZXh0Q2xhc3NSZWY+DQoJCTwvc2FtbDpBdXRobkNvbnRleHQ+DQoJPC9zYW1sOkF1dGhuU3RhdGVtZW50Pg0KCTxzYW1sOkF0dHJpYnV0ZVN0YXRlbWVudD4NCgkJPHNhbWw6QXR0cmlidXRlIE5hbWU9ImJ1cmdlclNlcnZpY2VOdW1tZXIiPg0KCQkJPHNhbWw6QXR0cmlidXRlVmFsdWU+JHt2YXJCc259PC9zYW1sOkF0dHJpYnV0ZVZhbHVlPg0KCQk8L3NhbWw6QXR0cmlidXRlPg0KCQk8c2FtbDpBdHRyaWJ1dGUgTmFtZT0ibWVzc2FnZUlkUm9vdCI+DQoJCQk8c2FtbDpBdHRyaWJ1dGVWYWx1ZT4ke3Zhck1lc3NhZ2VJZFJvb3R9PC9zYW1sOkF0dHJpYnV0ZVZhbHVlPg0KCQk8L3NhbWw6QXR0cmlidXRlPg0KCQk8c2FtbDpBdHRyaWJ1dGUgTmFtZT0ibWVzc2FnZUlkRXh0Ij4NCgkJCTxzYW1sOkF0dHJpYnV0ZVZhbHVlPiR7dmFyTWVzc2FnZUlkfTwvc2FtbDpBdHRyaWJ1dGVWYWx1ZT4NCgkJPC9zYW1sOkF0dHJpYnV0ZT4NCgkJPHNhbWw6QXR0cmlidXRlIE5hbWU9ImludGVyYWN0aW9uSWQiPg0KCQkJPHNhbWw6QXR0cmlidXRlVmFsdWU+JHt2YXJJbnRlcmFjdGlvbklkfTwvc2FtbDpBdHRyaWJ1dGVWYWx1ZT4NCgkJPC9zYW1sOkF0dHJpYnV0ZT4NCgkJPHNhbWw6QXR0cmlidXRlIE5hbWU9ImNvbnRleHRDb2RlU3lzdGVtIj4NCgkJCTxzYW1sOkF0dHJpYnV0ZVZhbHVlPjIuMTYuODQwLjEuMTEzODgzLjIuNC4zLjExMS4xNS4xPC9zYW1sOkF0dHJpYnV0ZVZhbHVlPg0KCQk8L3NhbWw6QXR0cmlidXRlPg0KCQk8c2FtbDpBdHRyaWJ1dGUgTmFtZT0iY29udGV4dENvZGUiPg0KCQkJPHNhbWw6QXR0cmlidXRlVmFsdWU+JHt2YXJDb250ZXh0Q29kZX08L3NhbWw6QXR0cmlidXRlVmFsdWU+DQoJCTwvc2FtbDpBdHRyaWJ1dGU+DQoJCTxzYW1sOkF0dHJpYnV0ZSBOYW1lPSJhcHBsaWNhdGlvbklEIj4NCgkJCTxzYW1sOkF0dHJpYnV0ZVZhbHVlPnVybjpJSXJvb3Q6Mi4xNi44NDAuMS4xMTM4ODMuMi40LjYuNjpJSWV4dDoke3ZhclNlbmRlcklkfTwvc2FtbDpBdHRyaWJ1dGVWYWx1ZT4NCgkJPC9zYW1sOkF0dHJpYnV0ZT4NCgkJPHNhbWw6QXR0cmlidXRlIE5hbWU9ImF1dG9yaXNhdGllcmVnZWwvY29udGV4dCI+DQoJCQk8c2FtbDpBdHRyaWJ1dGVWYWx1ZT5odHRwczovL2dvZWRiZWhlZXJkemlla2VuaHVpcy9hdXRvcmlzYXRpZXJlZ2Vscy9tZWRpY2F0aWVjb250ZXh0L3YyPC9zYW1sOkF0dHJpYnV0ZVZhbHVlPg0KCQk8L3NhbWw6QXR0cmlidXRlPg0KCTwvc2FtbDpBdHRyaWJ1dGVTdGF0ZW1lbnQ+DQo8L3NhbWw6QXNzZXJ0aW9uPg0K
+        expirationDate: '2026-05-13T12:58:11Z'
+        certificateFilter: 2
+        signatureOptions: {}
+        signatureDisplayOptions: {}
+        requestDisplayOptions: {}
+    SessionResponse:
+      type: object
+      properties:
+        sessionId:
+          type: string
+          description: The unique session identifier.
+          format: uuid
+      additionalProperties: false
+      description: Represents a session response.
+      example: &id006
+        sessionId: 925e3e29-5d14-47a1-9ee2-aa1f7e30141e
+    SoftCertificateSessionRequest:
+      type: object
+      properties:
+        commonName:
+          type: string
+          description: "The Common Name (CN) of the soft certificate to use for the session.\r\nThis must match a certificate\
+            \ configured in the application settings."
+          nullable: true
+      additionalProperties: false
+      description: Request model for opening a session with a soft certificate.
+      example: &id007
+        commonName: SoftlockApplicant
+    TransactionResponse:
+      type: object
+      properties:
+        transactionId:
+          type: string
+          description: The unique transaction identifier.
+          format: uuid
+      additionalProperties: false
+      description: Represents a transaction creation response.
+      example: &id010
+        transactionId: edf3fda9-af50-453f-99d4-11313358458d
+    UserRequestBag:
+      type: object
+      properties:
+        profile:
+          type: string
+          description: "Gets or sets the signature profile name.\r\nThis property is required and determines the type of signature\
+            \ to create."
+          nullable: true
+        hashAlgorithm:
+          type: string
+          description: "Gets or sets the hash algorithm to use for signing.\r\nThis property is required and must be a supported\
+            \ algorithm (e.g., SHA1, SHA256)."
+          nullable: true
+        data:
+          type: string
+          description: "Sets the data to be signed. Write-only property that creates a new Nl.Aet.Cid.Client.Sdk.SignDataRequest.\r\
+            \nThis property is required in the JSON payload."
+          nullable: true
+          writeOnly: true
+        expirationDate:
+          type: string
+          description: "Gets or sets the expiration date/time for the signature request.\r\nIf set to System.DateTime.MinValue,\
+            \ defaults to 5 minutes from now."
+          format: date-time
+        certificateFilter:
+          $ref: '#/components/schemas/CertificateKeyUsageFilter'
+        signatureOptions:
+          type: object
+          additionalProperties:
+            type: string
+          description: "Gets or sets additional signature options as a property bag (key-value pairs).\r\nUsed to pass custom\
+            \ signature configuration parameters."
+          nullable: true
+        signatureDisplayOptions:
+          type: object
+          additionalProperties:
+            type: string
+          description: "Gets or sets signature display options as a property bag (key-value pairs).\r\nUsed to configure how\
+            \ the signature appears in the signed document."
+          nullable: true
+        requestDisplayOptions:
+          type: object
+          additionalProperties:
+            type: string
+          description: "Gets or sets request display options as a property bag (key-value pairs).\r\nUsed to configure how\
+            \ the signing request is presented to the user."
+          nullable: true
+        username:
+          type: string
+          description: "Gets or sets the username for this signing request.\r\nThis property is required and must be provided\
+            \ in the JSON payload."
+          nullable: true
+      additionalProperties: false
+      description: "Request bag for user-based sign operations.\r\nExtends Nl.Aet.Cid.Sdk.Rest.Sdk.Type.SignRequestBag to\
+        \ include username information for user authentication."
+      example: &id009
+        username: noble01
+        profile: token-2
+        hashAlgorithm: sha-256
+        data: PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4NCjxzYW1sOkFzc2VydGlvbiBJRD0iJHtJRH0iIElzc3VlSW5zdGFudD0iJHtDcmVhdGlvblRpbWV9IiBWZXJzaW9uPSIyLjAiIHhtbG5zOnNhbWw9InVybjpvYXNpczpuYW1lczp0YzpTQU1MOjIuMDphc3NlcnRpb24iPg0KCTxzYW1sOklzc3VlciBGb3JtYXQ9InVybjpvYXNpczpuYW1lczp0YzpTQU1MOjIuMDpuYW1laWQtZm9ybWF0OmVudGl0eSI+dXJuOklJcm9vdDoyLjE2LjUyOC4xLjEwMDcuMy4zOklJZXh0OiR7Q2FyZF9VemlSZWdpc3RlclN1YnNjcmliZXJOdW1iZXJ9PC9zYW1sOklzc3Vlcj4NCgk8c2FtbDpTdWJqZWN0Pg0KCQk8c2FtbDpOYW1lSUQvPg0KCQk8c2FtbDpTdWJqZWN0Q29uZmlybWF0aW9uIE1ldGhvZD0idXJuOm9hc2lzOm5hbWVzOnRjOlNBTUw6Mi4wOmNtOmhvbGRlci1vZi1rZXkiPg0KCQkJPHNhbWw6U3ViamVjdENvbmZpcm1hdGlvbkRhdGE+DQoJCQkJPGRzOktleUluZm8geG1sbnM6ZHM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvMDkveG1sZHNpZyMiPg0KCQkJCQk8ZHM6WDUwOURhdGE+DQoJCQkJCQk8ZHM6WDUwOUlzc3VlclNlcmlhbD4NCgkJCQkJCQk8ZHM6WDUwOUlzc3Vlck5hbWU+JHtDYXJkX0lzc3Vlck5hbWV9PC9kczpYNTA5SXNzdWVyTmFtZT4NCgkJCQkJCQk8ZHM6WDUwOVNlcmlhbE51bWJlcj4ke0NhcmRfU2VyaWFsTnVtYmVyfTwvZHM6WDUwOVNlcmlhbE51bWJlcj4NCgkJCQkJCTwvZHM6WDUwOUlzc3VlclNlcmlhbD4NCgkJCQkJPC9kczpYNTA5RGF0YT4NCgkJCQk8L2RzOktleUluZm8+DQoJCQk8L3NhbWw6U3ViamVjdENvbmZpcm1hdGlvbkRhdGE+DQoJCTwvc2FtbDpTdWJqZWN0Q29uZmlybWF0aW9uPg0KCTwvc2FtbDpTdWJqZWN0Pg0KCTxzYW1sOkNvbmRpdGlvbnMgTm90QmVmb3JlPSIke05vdEJlZm9yZX0iIE5vdE9uT3JBZnRlcj0iJHtOb3RPbk9yQWZ0ZXJ9Ij4NCgkJPHNhbWw6QXVkaWVuY2VSZXN0cmljdGlvbj4NCgkJCTxzYW1sOkF1ZGllbmNlPnVybjpJSXJvb3Q6Mi4xNi44NDAuMS4xMTM4ODMuMi40LjYuNjpJSWV4dDoxPC9zYW1sOkF1ZGllbmNlPg0KCQk8L3NhbWw6QXVkaWVuY2VSZXN0cmljdGlvbj4NCgk8L3NhbWw6Q29uZGl0aW9ucz4NCgk8c2FtbDpBdXRoblN0YXRlbWVudCBBdXRobkluc3RhbnQ9IiR7QXV0aG5JbnN0YW50fSI+DQoJCTxzYW1sOkF1dGhuQ29udGV4dD4NCgkJCTxzYW1sOkF1dGhuQ29udGV4dENsYXNzUmVmPnVybjpvYXNpczpuYW1lczp0YzpTQU1MOjIuMDphYzpjbGFzc2VzOlg1MDk8L3NhbWw6QXV0aG5Db250ZXh0Q2xhc3NSZWY+DQoJCTwvc2FtbDpBdXRobkNvbnRleHQ+DQoJPC9zYW1sOkF1dGhuU3RhdGVtZW50Pg0KCTxzYW1sOkF0dHJpYnV0ZVN0YXRlbWVudD4NCgkJPHNhbWw6QXR0cmlidXRlIE5hbWU9ImJ1cmdlclNlcnZpY2VOdW1tZXIiPg0KCQkJPHNhbWw6QXR0cmlidXRlVmFsdWU+JHt2YXJCc259PC9zYW1sOkF0dHJpYnV0ZVZhbHVlPg0KCQk8L3NhbWw6QXR0cmlidXRlPg0KCQk8c2FtbDpBdHRyaWJ1dGUgTmFtZT0ibWVzc2FnZUlkUm9vdCI+DQoJCQk8c2FtbDpBdHRyaWJ1dGVWYWx1ZT4ke3Zhck1lc3NhZ2VJZFJvb3R9PC9zYW1sOkF0dHJpYnV0ZVZhbHVlPg0KCQk8L3NhbWw6QXR0cmlidXRlPg0KCQk8c2FtbDpBdHRyaWJ1dGUgTmFtZT0ibWVzc2FnZUlkRXh0Ij4NCgkJCTxzYW1sOkF0dHJpYnV0ZVZhbHVlPiR7dmFyTWVzc2FnZUlkfTwvc2FtbDpBdHRyaWJ1dGVWYWx1ZT4NCgkJPC9zYW1sOkF0dHJpYnV0ZT4NCgkJPHNhbWw6QXR0cmlidXRlIE5hbWU9ImludGVyYWN0aW9uSWQiPg0KCQkJPHNhbWw6QXR0cmlidXRlVmFsdWU+JHt2YXJJbnRlcmFjdGlvbklkfTwvc2FtbDpBdHRyaWJ1dGVWYWx1ZT4NCgkJPC9zYW1sOkF0dHJpYnV0ZT4NCgkJPHNhbWw6QXR0cmlidXRlIE5hbWU9ImNvbnRleHRDb2RlU3lzdGVtIj4NCgkJCTxzYW1sOkF0dHJpYnV0ZVZhbHVlPjIuMTYuODQwLjEuMTEzODgzLjIuNC4zLjExMS4xNS4xPC9zYW1sOkF0dHJpYnV0ZVZhbHVlPg0KCQk8L3NhbWw6QXR0cmlidXRlPg0KCQk8c2FtbDpBdHRyaWJ1dGUgTmFtZT0iY29udGV4dENvZGUiPg0KCQkJPHNhbWw6QXR0cmlidXRlVmFsdWU+JHt2YXJDb250ZXh0Q29kZX08L3NhbWw6QXR0cmlidXRlVmFsdWU+DQoJCTwvc2FtbDpBdHRyaWJ1dGU+DQoJCTxzYW1sOkF0dHJpYnV0ZSBOYW1lPSJhcHBsaWNhdGlvbklEIj4NCgkJCTxzYW1sOkF0dHJpYnV0ZVZhbHVlPnVybjpJSXJvb3Q6Mi4xNi44NDAuMS4xMTM4ODMuMi40LjYuNjpJSWV4dDoke3ZhclNlbmRlcklkfTwvc2FtbDpBdHRyaWJ1dGVWYWx1ZT4NCgkJPC9zYW1sOkF0dHJpYnV0ZT4NCgkJPHNhbWw6QXR0cmlidXRlIE5hbWU9ImF1dG9yaXNhdGllcmVnZWwvY29udGV4dCI+DQoJCQk8c2FtbDpBdHRyaWJ1dGVWYWx1ZT5odHRwczovL2dvZWRiZWhlZXJkemlla2VuaHVpcy9hdXRvcmlzYXRpZXJlZ2Vscy9tZWRpY2F0aWVjb250ZXh0L3YyPC9zYW1sOkF0dHJpYnV0ZVZhbHVlPg0KCQk8L3NhbWw6QXR0cmlidXRlPg0KCTwvc2FtbDpBdHRyaWJ1dGVTdGF0ZW1lbnQ+DQo8L3NhbWw6QXNzZXJ0aW9uPg0K
+        expirationDate: '2026-05-13T12:58:11Z'
+        certificateFilter: 2
+        signatureOptions: {}
+        signatureDisplayOptions: {}
+        requestDisplayOptions: {}
+    Nonce:
+      type: object
+      properties:
+        Value:
+          type: string
+          example: W6iA2Y5i
+      required:
+      - Value
+      example:
+        Value: W6iA2Y5i
+    CertificateInfo:
+      type: object
+      properties:
+        ParsedFields:
+          type: object
+          additionalProperties:
+            type: string
+          example: {}
+        HasWarnings:
+          type: boolean
+          example: true
+        Warnings:
+          type: array
+          items:
+            type: integer
+          example:
+          - 2
+          - 3
+        RawValue:
+          type: string
+          example: MIIGojCCBIqgAwIBAgIUVqf+bi3qV8+d4oTqfA+EFIJEyVYw...
+        KeyUsage:
+          $ref: '#/components/schemas/CertificateKeyUsageFilter'
+      required:
+      - ParsedFields
+      - HasWarnings
+      - Warnings
+      - RawValue
+      - KeyUsage
+      example: &id002
+        ParsedFields: {}
+        HasWarnings: true
+        Warnings:
+        - 2
+        - 3
+        RawValue: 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
+        KeyUsage: 2
+    SecureElement:
+      type: object
+      properties:
+        MetaData:
+          type: object
+          additionalProperties:
+            type: string
+          example: {}
+        Certificates:
+          type: array
+          items:
+            $ref: '#/components/schemas/CertificateInfo'
+        Attributes:
+          type: array
+          items: {}
+          example: []
+      required:
+      - MetaData
+      - Certificates
+      - Attributes
+      example: &id003
+        MetaData: {}
+        Certificates:
+        - *id002
+        Attributes: []
+    SessionInitializedEventPayload:
+      type: object
+      properties:
+        SessionId:
+          type: string
+          format: uuid
+        Nonce:
+          $ref: '#/components/schemas/Nonce'
+      required:
+      - SessionId
+      - Nonce
+      example: &id013
+        SessionId: 250eec57-4c67-4d06-b6e6-93d5ed39645c
+        Nonce:
+          Value: W6iA2Y5i
+    SessionOpenedEventPayload:
+      type: object
+      properties:
+        SessionId:
+          type: string
+          format: uuid
+        SecureElement:
+          $ref: '#/components/schemas/SecureElement'
+      required:
+      - SessionId
+      - SecureElement
+      example: &id005
+        SessionId: 925e3e29-5d14-47a1-9ee2-aa1f7e30141e
+        SecureElement: *id003
+    SessionOpenedCancelledEventPayload:
+      type: object
+      properties:
+        SessionId:
+          type: string
+          format: uuid
+        Reason:
+          type: integer
+          example: 11
+      required:
+      - SessionId
+      - Reason
+      example: &id016
+        SessionId: a1d02c4d-e786-4eee-9a83-ec5bd98128bc
+        Reason: 11
+    SignedData:
+      type: object
+      properties:
+        Id:
+          type: string
+          format: uuid
+        SignDataRequestId:
+          type: string
+          format: uuid
+        Data:
+          type: string
+          description: Usually Base64-encoded signed content or signature container.
+        ReferenceId:
+          type: string
+      required:
+      - Id
+      - SignDataRequestId
+      - Data
+      example: &id004
+        Id: 2dc62d54-5cb8-4d83-9e5a-2e7d4d045f7d
+        SignDataRequestId: 9b7d380a-43a4-4a23-b281-e6d56ba33073
+        Data: PHNhbWxwOlJlc3BvbnNlIHhtbG5zOnNhbWxwPSJ1cm46b2FzaXM6bmFtZXM6dGM6U0FNTDoyLjA6cHJvdG9jb2wiPkZBS0VfU0lHTkVEX1NBTUw8L3NhbWxwOlJlc3BvbnNlPg==
+        ReferenceId: saml-assertion-1
+    TransactionFinishedEventPayload:
+      type: object
+      properties:
+        SessionId:
+          type: string
+          format: uuid
+        TransactionId:
+          type: string
+          format: uuid
+        SignedDataBag:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/SignedData'
+        CertificateWarnings:
+          type: array
+          items:
+            type: integer
+          example: []
+        HasWarnings:
+          type: boolean
+          example: false
+      required:
+      - SessionId
+      - TransactionId
+      - SignedDataBag
+      - HasWarnings
+      example: &id015
+        SessionId: 925e3e29-5d14-47a1-9ee2-aa1f7e30141e
+        TransactionId: 6f34e5c2-b8f6-46cb-aef6-fd22939bcdf1
+        SignedDataBag:
+          2dc62d54-5cb8-4d83-9e5a-2e7d4d045f7d: *id004
+        CertificateWarnings: []
+        HasWarnings: false
+    TransactionCancelledEventPayload:
+      type: object
+      properties:
+        SessionId:
+          type: string
+          format: uuid
+        TransactionId:
+          type: string
+          format: uuid
+        Reason:
+          type: integer
+          example: 10
+      required:
+      - SessionId
+      - TransactionId
+      - Reason
+      example: &id014
+        SessionId: 925e3e29-5d14-47a1-9ee2-aa1f7e30141e
+        TransactionId: edf3fda9-af50-453f-99d4-11313358458d
+        Reason: 10
+    SessionClosedEventPayload:
+      type: object
+      properties:
+        SessionId:
+          type: string
+          format: uuid
+        Reason:
+          type: integer
+          example: 3
+      required:
+      - SessionId
+      - Reason
+      example: &id017
+        SessionId: 925e3e29-5d14-47a1-9ee2-aa1f7e30141e
+        Reason: 3
+    SecureElementRetrievedEventPayload:
+      type: object
+      properties:
+        SessionId:
+          type: string
+          format: uuid
+        SecureElement:
+          $ref: '#/components/schemas/SecureElement'
+      required:
+      - SessionId
+      - SecureElement
+      example: *id005
+    SecureElementCancelledEventPayload:
+      type: object
+      properties:
+        SessionId:
+          type: string
+          format: uuid
+        Reason:
+          type: integer
+          example: 9
+      required:
+      - SessionId
+      - Reason
+      example: &id018
+        SessionId: 925e3e29-5d14-47a1-9ee2-aa1f7e30141e
+        Reason: 9
+    UserCertificateRetrievedEventPayload:
+      type: object
+      properties:
+        Username:
+          type: string
+        SecureElement:
+          $ref: '#/components/schemas/SecureElement'
+      required:
+      - Username
+      - SecureElement
+      additionalProperties: false
+    UserCertificateCancelledEventPayload:
+      type: object
+      properties:
+        Username:
+          type: string
+        Reason:
+          type: integer
+          format: int32
+      required:
+      - Username
+      - Reason
+      additionalProperties: false
+    UserCertRetrievedEventPayload:
+      type: object
+      properties:
+        UserName:
+          type: string
+          example: noble01
+        SecureElement:
+          $ref: '#/components/schemas/SecureElement'
+      required:
+      - UserName
+      - SecureElement
+      example: &id019
+        UserName: noble01
+        SecureElement:
+          MetaData:
+            Label: UZI-pas
+            SerialNumber: '1234567890'
+          Certificates:
+          - ParsedFields:
+              CommonName: Dr. Noble
+              UziNumber: '999900018'
+            HasWarnings: false
+            Warnings: []
+            RawValue: MIIFakeBase64Certificate==
+            KeyUsage: 4
+          Attributes: []
+    UserCertCancelledEventPayload:
+      type: object
+      properties:
+        UserName:
+          type: string
+          example: noble01
+        Reason:
+          type: integer
+          example: 9
+      required:
+      - UserName
+      - Reason
+      example: &id020
+        UserName: noble01
+        Reason: 9
+    SseEnvelope:
+      type: object
+      properties:
+        Type:
+          type: string
+          example: SESSION_INITIALIZED
+        Payload:
+          type: string
+          example: '{"SessionId":"250eec57-4c67-4d06-b6e6-93d5ed39645c","Nonce":{"Value":"W6iA2Y5i"}}'
+      required:
+      - Type
+      - Payload
+      example:
+        Type: SESSION_INITIALIZED
+        Payload: '{"SessionId":"250eec57-4c67-4d06-b6e6-93d5ed39645c","Nonce":{"Value":"W6iA2Y5i"}}'
+  examples:
+    ClientIdHeader:
+      summary: Example ClientId header value
+      value: 7717f6c0-1f95-4cd8-b860-e1c1fe3cfc46
+    SessionResponse:
+      summary: Created session
+      value: *id006
+    SoftCertificateSessionRequest:
+      summary: Open a soft certificate session
+      value: *id007
+    SessionRequestBag:
+      summary: Sign XML with an existing session
+      value: *id008
+    UserRequestBag:
+      summary: Sign XML by username
+      value: *id009
+    TransactionResponse:
+      summary: Accepted signing transaction
+      value: *id010
+    ErrorClientNotFound:
+      summary: Client not found
+      value: *id011
+    ErrorValidation:
+      summary: Validation error
+      value:
+        error: The 'CommonName' field is required and cannot be empty
+    ProblemMissingClientId:
+      summary: Missing ClientId for SSE
+      value: *id012
+    SseInitEvent:
+      summary: SSE init event
+      value: 'event: init
+
+        data: {"clientId":"7717f6c0-1f95-4cd8-b860-e1c1fe3cfc46"}
+
+
+        '
+    SseSessionInitializedMessage:
+      summary: SESSION_INITIALIZED SSE message
+      value: 'event: message\ndata: {"Type":"SESSION_INITIALIZED","Payload":"{\"SessionId\":\"250eec57-4c67-4d06-b6e6-93d5ed39645c\",\"Nonce\":{\"Value\":\"W6iA2Y5i\"}}"}\n\n'
+    SseHeartbeat:
+      summary: SSE heartbeat comment
+      value: ': heartbeat
+
+
+        '
+    SessionInitializedPayload:
+      summary: Business payload for SESSION_INITIALIZED
+      value: *id013
+    SessionOpenedPayload:
+      summary: Business payload for SESSION_OPENED
+      value: *id005
+    TransactionCancelledPayload:
+      summary: Business payload for TRANSACTION_CANCELLED
+      value: *id014
+    TransactionFinishedPayload:
+      summary: Business payload for TRANSACTION_FINISHED
+      value: *id015
+    SecureElementRetrievedPayload:
+      summary: Business payload for SECURE_ELEMENT_RETRIEVED
+      value: *id005
+    UserCertificateRetrievedPayload:
+      summary: USER_CERT_RETRIEVED payload
+      value:
+        Username: noble01
+        SecureElement:
+          MetaData: {}
+          Certificates:
+          - ParsedFields: {}
+            HasWarnings: true
+            Warnings:
+            - 2
+            - 3
+            RawValue: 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
+            KeyUsage: 2
+          Attributes: []
+    SessionOpenedCancelledPayload:
+      summary: Business payload for SESSION_OPENED_CANCELLED
+      value: *id016
+    SessionClosedPayload:
+      summary: Business payload for SESSION_CLOSED
+      value: *id017
+    SecureElementCancelledPayload:
+      summary: Business payload for SECURE_ELEMENT_CANCELLED
+      value: *id018
+    UserCertificateCancelledPayload:
+      summary: USER_CERT_CANCELLED payload
+      value:
+        Username: noble01
+        Reason: 11
+    SseSessionOpenedMessage:
+      summary: SESSION_OPENED SSE message
+      value: 'event: message\ndata: {"Type":"SESSION_OPENED","Payload":"{\"SessionId\":\"925e3e29-5d14-47a1-9ee2-aa1f7e30141e\",\"SecureElement\":{\"MetaData\":{},\"Certificates\":[{\"ParsedFields\":{},\"HasWarnings\":true,\"Warnings\":[2,3],\"RawValue\":\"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\",\"KeyUsage\":2}],\"Attributes\":[]}}"}\n\n'
+    SseSessionOpenedCancelledMessage:
+      summary: SESSION_OPENED_CANCELLED SSE message
+      value: 'event: message\ndata: {"Type":"SESSION_OPENED_CANCELLED","Payload":"{\"SessionId\":\"250eec57-4c67-4d06-b6e6-93d5ed39645c\",\"Reason\":11}"}\n\n'
+    SseSessionClosedMessage:
+      summary: SESSION_CLOSED SSE message
+      value: 'event: message\ndata: {"Type":"SESSION_CLOSED","Payload":"{\"SessionId\":\"925e3e29-5d14-47a1-9ee2-aa1f7e30141e\",\"Reason\":3}"}\n\n'
+    SseTransactionFinishedMessage:
+      summary: TRANSACTION_FINISHED SSE message
+      value: 'event: message\ndata: {"Type":"TRANSACTION_FINISHED","Payload":"{\"SessionId\":\"925e3e29-5d14-47a1-9ee2-aa1f7e30141e\",\"TransactionId\":\"edf3fda9-af50-453f-99d4-11313358458d\",\"SignedDataBag\":{\"a4f0da23-0e08-4f23-bf29-4b8d8a8140aa\":{\"Id\":\"a4f0da23-0e08-4f23-bf29-4b8d8a8140aa\",\"SignDataRequestId\":\"5ee2beea-b2d3-46dc-8f2c-4ff9e70730a1\",\"Data\":\"<?xml
+        version=\\\"1.0\\\" encoding=\\\"UTF-8\\\"?><ds:Signature xmlns:ds=\\\"http://www.w3.org/2000/09/xmldsig#\\\">...</ds:Signature>\",\"ReferenceId\":\"_123456789\"}},\"CertificateWarnings\":[],\"HasWarnings\":false}"}\n\n'
+    SseTransactionCancelledMessage:
+      summary: TRANSACTION_CANCELLED SSE message
+      value: 'event: message\ndata: {"Type":"TRANSACTION_CANCELLED","Payload":"{\"SessionId\":\"925e3e29-5d14-47a1-9ee2-aa1f7e30141e\",\"TransactionId\":\"edf3fda9-af50-453f-99d4-11313358458d\",\"Reason\":10}"}\n\n'
+    SseSecureElementRetrievedMessage:
+      summary: SECURE_ELEMENT_RETRIEVED SSE message
+      value: 'event: message\ndata: {"Type":"SECURE_ELEMENT_RETRIEVED","Payload":"{\"SessionId\":\"925e3e29-5d14-47a1-9ee2-aa1f7e30141e\",\"SecureElement\":{\"MetaData\":{},\"Certificates\":[{\"ParsedFields\":{},\"HasWarnings\":true,\"Warnings\":[2,3],\"RawValue\":\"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\",\"KeyUsage\":2}],\"Attributes\":[]}}"}\n\n'
+    SseSecureElementCancelledMessage:
+      summary: SECURE_ELEMENT_CANCELLED SSE message
+      value: 'event: message\ndata: {"Type":"SECURE_ELEMENT_CANCELLED","Payload":"{\"SessionId\":\"925e3e29-5d14-47a1-9ee2-aa1f7e30141e\",\"Reason\":9}"}\n\n'
+    SseUserCertRetrievedMessage:
+      summary: USER_CERT_RETRIEVED SSE message
+      value: 'event: message\ndata: {"Type":"USER_CERT_RETRIEVED","Payload":"{\"Username\":\"noble01\",\"SecureElement\":{\"MetaData\":{},\"Certificates\":[{\"ParsedFields\":{},\"HasWarnings\":true,\"Warnings\":[2,3],\"RawValue\":\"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\",\"KeyUsage\":2}],\"Attributes\":[]}}"}\n\n'
+    SseUserCertCancelledMessage:
+      summary: USER_CERT_CANCELLED SSE message
+      value: 'event: message\ndata: {"Type":"USER_CERT_CANCELLED","Payload":"{\"Username\":\"noble01\",\"Reason\":11}"}\n\n'
+    UserCertRetrievedPayload:
+      summary: Business payload for USER_CERT_RETRIEVED
+      value: *id019
+    UserCertCancelledPayload:
+      summary: Business payload for USER_CERT_CANCELLED
+      value: *id020
+    SseMessageSessionInitialized:
+      summary: Full SSE message for SESSION_INITIALIZED
+      value: 'event: message
+
+        data: {"Type":"SESSION_INITIALIZED","Payload":"{\"SessionId\":\"250eec57-4c67-4d06-b6e6-93d5ed39645c\",\"Nonce\":{\"Value\":\"W6iA2Y5i\"}}"}
+
+
+        '
+    SseMessageSessionOpened:
+      summary: Full SSE message for SESSION_OPENED
+      value: 'event: message
+
+        data: {"Type":"SESSION_OPENED","Payload":"{\"SessionId\":\"925e3e29-5d14-47a1-9ee2-aa1f7e30141e\",\"SecureElement\":{\"MetaData\":{},\"Certificates\":[{\"ParsedFields\":{},\"HasWarnings\":true,\"Warnings\":[2,3],\"RawValue\":\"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\",\"KeyUsage\":2}],\"Attributes\":[]}}"}
+
+
+        '
+    SseMessageSessionOpenedCancelled:
+      summary: Full SSE message for SESSION_OPENED_CANCELLED
+      value: 'event: message
+
+        data: {"Type":"SESSION_OPENED_CANCELLED","Payload":"{\"SessionId\":\"a1d02c4d-e786-4eee-9a83-ec5bd98128bc\",\"Reason\":11}"}
+
+
+        '
+    SseMessageSessionClosed:
+      summary: Full SSE message for SESSION_CLOSED
+      value: 'event: message
+
+        data: {"Type":"SESSION_CLOSED","Payload":"{\"SessionId\":\"925e3e29-5d14-47a1-9ee2-aa1f7e30141e\",\"Reason\":3}"}
+
+
+        '
+    SseMessageTransactionFinished:
+      summary: Full SSE message for TRANSACTION_FINISHED
+      value: 'event: message
+
+        data: {"Type":"TRANSACTION_FINISHED","Payload":"{\"SessionId\":\"925e3e29-5d14-47a1-9ee2-aa1f7e30141e\",\"TransactionId\":\"6f34e5c2-b8f6-46cb-aef6-fd22939bcdf1\",\"SignedDataBag\":{\"2dc62d54-5cb8-4d83-9e5a-2e7d4d045f7d\":{\"Id\":\"2dc62d54-5cb8-4d83-9e5a-2e7d4d045f7d\",\"SignDataRequestId\":\"9b7d380a-43a4-4a23-b281-e6d56ba33073\",\"Data\":\"PHNhbWxwOlJlc3BvbnNlIHhtbG5zOnNhbWxwPSJ1cm46b2FzaXM6bmFtZXM6dGM6U0FNTDoyLjA6cHJvdG9jb2wiPkZBS0VfU0lHTkVEX1NBTUw8L3NhbWxwOlJlc3BvbnNlPg==\",\"ReferenceId\":\"saml-assertion-1\"}},\"CertificateWarnings\":[],\"HasWarnings\":false}"}
+
+
+        '
+    SseMessageTransactionCancelled:
+      summary: Full SSE message for TRANSACTION_CANCELLED
+      value: 'event: message
+
+        data: {"Type":"TRANSACTION_CANCELLED","Payload":"{\"SessionId\":\"925e3e29-5d14-47a1-9ee2-aa1f7e30141e\",\"TransactionId\":\"edf3fda9-af50-453f-99d4-11313358458d\",\"Reason\":10}"}
+
+
+        '
+    SseMessageSecureElementRetrieved:
+      summary: Full SSE message for SECURE_ELEMENT_RETRIEVED
+      value: 'event: message
+
+        data: {"Type":"SECURE_ELEMENT_RETRIEVED","Payload":"{\"SessionId\":\"925e3e29-5d14-47a1-9ee2-aa1f7e30141e\",\"SecureElement\":{\"MetaData\":{},\"Certificates\":[{\"ParsedFields\":{},\"HasWarnings\":true,\"Warnings\":[2,3],\"RawValue\":\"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\",\"KeyUsage\":2}],\"Attributes\":[]}}"}
+
+
+        '
+    SseMessageSecureElementCancelled:
+      summary: Full SSE message for SECURE_ELEMENT_CANCELLED
+      value: 'event: message
+
+        data: {"Type":"SECURE_ELEMENT_CANCELLED","Payload":"{\"SessionId\":\"925e3e29-5d14-47a1-9ee2-aa1f7e30141e\",\"Reason\":9}"}
+
+
+        '
+    SseMessageUserCertRetrieved:
+      summary: Full SSE message for USER_CERT_RETRIEVED
+      value: 'event: message
+
+        data: {"Type":"USER_CERT_RETRIEVED","Payload":"{\"UserName\":\"noble01\",\"SecureElement\":{\"MetaData\":{\"Label\":\"UZI-pas\",\"SerialNumber\":\"1234567890\"},\"Certificates\":[{\"ParsedFields\":{\"CommonName\":\"Dr.
+        Noble\",\"UziNumber\":\"999900018\"},\"HasWarnings\":false,\"Warnings\":[],\"RawValue\":\"MIIFakeBase64Certificate==\",\"KeyUsage\":4}],\"Attributes\":[]}}"}
+
+
+        '
+    SseMessageUserCertCancelled:
+      summary: Full SSE message for USER_CERT_CANCELLED
+      value: 'event: message
+
+        data: {"Type":"USER_CERT_CANCELLED","Payload":"{\"UserName\":\"noble01\",\"Reason\":9}"}
+
+
+        '
+    SESSION_INITIALIZED:
+      summary: SESSION_INITIALIZED payload
+      value: *id021
+    SESSION_OPENED:
+      summary: SESSION_OPENED payload
+      value: *id022
+    SESSION_OPENED_CANCELLED:
+      summary: SESSION_OPENED_CANCELLED payload
+      value: *id023
+    SESSION_CLOSED:
+      summary: SESSION_CLOSED payload
+      value: *id024
+    TRANSACTION_FINISHED:
+      summary: TRANSACTION_FINISHED payload
+      value: *id025
+    TRANSACTION_CANCELLED:
+      summary: TRANSACTION_CANCELLED payload
+      value: *id026
+    SECURE_ELEMENT_RETRIEVED:
+      summary: SECURE_ELEMENT_RETRIEVED payload
+      value: *id027
+    SECURE_ELEMENT_CANCELLED:
+      summary: SECURE_ELEMENT_CANCELLED payload
+      value: *id028
+    USER_CERT_RETRIEVED:
+      summary: USER_CERT_RETRIEVED payload
+      value: *id029
+    USER_CERT_CANCELLED:
+      summary: USER_CERT_CANCELLED payload
+      value: *id030
+jsonSchemaDialect: https://spec.openapis.org/oas/3.2/dialect/base
+servers:
+- url: https://localhost:5443
+  description: Local development server used in the Java example project
+tags:
+- name: Events
+  description: Server-Sent Events registration and streaming.
+- name: Sessions
+  description: Open and close attached or detached signing sessions.
+- name: Transactions
+  description: Start signing transactions linked to a session or username.
+- name: Certificate
+  description: Trigger certificate retrieval; results are delivered using SSE events.
